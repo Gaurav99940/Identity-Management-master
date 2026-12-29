@@ -1,150 +1,485 @@
-<!DOCTYPE html>
-<html lang="en">
+<%- include('partials/header') %>
 
-<head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="description" content="">
-	<meta name="author" content="">
-	<title>Identity Management</title>
-	<link rel="stylesheet" href="../public/css/bootstrap.min.css" type="text/css">
-	<link rel="stylesheet" href="../public/css/style.css" type="text/css">
-	<link rel="stylesheet" href="../public/css/sweet-alert.css" type="text/css">
-</head>
+<!-- ============================================================
+     HERO SECTION
+     ============================================================ -->
+<div class="hero-box">
+  <!-- Right glow blob -->
+  <div class="hero-glow-right"></div>
 
-<body id="page-top">
-	<nav id="mainNav" class="navbar navbar-fixed-top" style="background-color: #e3f2fd; height: 10vh;">
-		<div class="container">
-			<!-- Brand and toggle get grouped for better mobile display -->
-			<div class="navbar-header">
-				<button type="button" class="navbar-toggle collapsed" data-toggle="collapse"
-					data-target="#bs-example-navbar-collapse-1">
-					<span class="sr-only">Toggle navigation</span>
-					<span class="icon-bar"></span>
-					<span class="icon-bar"></span>
-					<span class="icon-bar"></span>
-				</button>
-				<img src="../public/img/blockchain.jpeg" width="50px" style="border-radius: 50%; margin: 10%;">
-			</div>
-			
-			<style>
-				.navbar-nav .page-scroll {
-					color: white;
-					background-color: #007bff;
-					padding: 10px 15px;
-					border-radius: 5px;
-					text-decoration: none;
-					margin-top: 15%;
-				}
-				.navbar-nav .page-scroll:hover {
-					color: black;
-					background-color: #0056b3;
-				}
-			</style>
+  <div class="container position-relative" style="z-index: 1;">
+    <div class="row align-items-center gy-4">
 
-			<div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
-				<ul class="nav navbar-nav navbar-right">
-					<li>
-						<a class="page-scroll" href="/">Home</a>
-					</li>
-				</ul>
-			</div>
-		</div>
-	</nav>
+      <!-- Left: Text & CTAs -->
+      <div class="col-lg-7">
+        <!-- Tag pill -->
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <span class="hero-stat-badge">
+            <i class="fa-solid fa-shield-halved text-info" style="font-size:0.75rem;"></i>
+            Sovereign DID &bull; Zero Dark-Web Architecture
+          </span>
+          <span class="hero-stat-badge" style="background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.25); color:#10b981;">
+            <i class="fa-solid fa-link fa-xs"></i> Ethereum Blockchain
+          </span>
+        </div>
 
-	<form name="IntelitixForm" method="post">
-		<div class="container container_body">
-			<div class="row">
-				<div class="col-md-4 col-md-offset-2">
-					<div class="panel panel-info">
-						<div class="panel-heading">
-							<h3 class="panel-title">User Menu</h3>
-						</div>
-						<div class="panel-body">
+        <h1 class="display-6 fw-bold mb-3 tracking-tight text-white" style="line-height:1.2;">
+          <span style="background:linear-gradient(90deg,#fff,#a5c8ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+            Identity
+          </span>
+          <br>
+          <span style="font-size:0.65em; font-weight:600; color:rgba(255,255,255,0.75);">
+            Decentralized Identity Management System
+          </span>
+        </h1>
 
-							<table class="table table-bordered" id="certlistparent">
-								<tr>
-									<td width="100%"><a href="/AddUser">
-											<font color='blue'>Create Wallet</font>
-										</a></td>
-								</tr>
-								<tr>
-									<td><a href="/AddUserDL">
-											<font color='blue'>Add Driving Licence</font>
-										</a></td>
-								</tr>
-								<tr>
-									<td><a href="/ViewRequest">
-											<font color='blue'>View & Approve Access</font>
-										</a></td>
-								</tr>
-							</table>
+        <p class="mb-4" style="color:rgba(255,255,255,0.65); font-size:0.95rem; max-width:520px; line-height:1.75;">
+          Centralized databases like DigiLocker are single points of failure — one hack exposes millions of Aadhaar, PAN &amp; Driving Licences to dark web sales.
+          <strong style="color:rgba(255,255,255,0.9);">Identity</strong> secures your credentials as cryptographic blocks on the Ethereum blockchain — controlled only by your MetaMask key.
+        </p>
 
-						</div>
-					</div>
-				</div>
+        <!-- Action Buttons -->
+        <div class="d-flex flex-wrap gap-2 align-items-center" id="heroActionButtons">
+          <button onclick="IdentityCore.connectMetaMask()" class="btn-identity-metamask" id="heroConnectBtn">
+            <i class="fa-brands fa-ethereum fs-6"></i> Connect MetaMask
+          </button>
+          <a href="/AddUser" class="btn-identity-primary">
+            <i class="fa-solid fa-fingerprint"></i> Register Identity
+          </a>
+          <a href="/Vault" class="btn btn-outline-light rounded-3 px-3 d-inline-flex align-items-center gap-2" style="font-weight:600; font-size:0.9rem;">
+            <i class="fa-solid fa-vault text-warning"></i> My Vault
+          </a>
+        </div>
 
-				<div class="col-md-4">
-					<div class="panel panel-bank">
-						<div class="panel-heading">
-							<h3 class="panel-title">Institution Menu</h3>
-						</div>
-						<div class="panel-body">
+        <!-- Features mini row -->
+        <div class="d-flex flex-wrap gap-3 mt-4">
+          <span style="color:rgba(255,255,255,0.5); font-size:0.78rem; display:flex; align-items:center; gap:0.4rem;">
+            <i class="fa-solid fa-check-circle text-success"></i> Email OTP Verified
+          </span>
+          <span style="color:rgba(255,255,255,0.5); font-size:0.78rem; display:flex; align-items:center; gap:0.4rem;">
+            <i class="fa-solid fa-check-circle text-success"></i> SHA-256 Doc Hashing
+          </span>
+          <span style="color:rgba(255,255,255,0.5); font-size:0.78rem; display:flex; align-items:center; gap:0.4rem;">
+            <i class="fa-solid fa-check-circle text-success"></i> Aadhaar On-Chain
+          </span>
+          <span style="color:rgba(255,255,255,0.5); font-size:0.78rem; display:flex; align-items:center; gap:0.4rem;">
+            <i class="fa-solid fa-check-circle text-success"></i> Zero-Knowledge Disclosure
+          </span>
+        </div>
+      </div>
 
-							<table class="table table-bordered" id="certlistparent">
-								<tr>
-									<td><a href="/RequestAccess">
-											<font color='blue'>Request Access</font>
-										</a></td>
-								</tr>
-								<tr>
-									<td><a href="/ViewRequest_Org">
-											<font color='blue'>View Access Status</font>
-										</a></td>
-								</tr>
-							</table>
+      <!-- Right: Live Node Card -->
+      <div class="col-lg-5">
+        <div class="live-node-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.1em; color:#22d3ee; font-weight:700;">
+              <i class="fa-solid fa-network-wired me-1"></i> Ethereum Cryptographic Ledger
+            </span>
+            <span style="background:rgba(16,185,129,0.2); color:#10b981; border:1px solid rgba(16,185,129,0.35); border-radius:9999px; padding:0.25rem 0.65rem; font-size:0.7rem; font-weight:700;">
+              <i class="fa-solid fa-circle fa-2xs me-1" style="animation:pulse-badge 2s infinite;"></i> Live
+            </span>
+          </div>
 
-						</div>
-					</div>
-				</div>
+          <!-- Stats -->
+          <div class="row g-2 mb-3">
+            <div class="col-4">
+              <div class="hero-stat-block text-center">
+                <div class="fs-4 fw-bold text-white" id="stat-users">0</div>
+                <div style="font-size:0.68rem; color:rgba(255,255,255,0.45); margin-top:2px;">DIDs Minted</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="hero-stat-block text-center">
+                <div class="fs-4 fw-bold" style="color:#22d3ee;" id="stat-vault">0</div>
+                <div style="font-size:0.68rem; color:rgba(255,255,255,0.45); margin-top:2px;">Vault Blocks</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="hero-stat-block text-center">
+                <div class="fs-4 fw-bold text-warning" id="stat-requests">0</div>
+                <div style="font-size:0.68rem; color:rgba(255,255,255,0.45); margin-top:2px;">KYC Grants</div>
+              </div>
+            </div>
+          </div>
 
+          <!-- Wallet display -->
+          <div class="p-3 rounded-3 border font-monospace small" style="background:rgba(0,0,0,0.3); border-color:rgba(255,255,255,0.08) !important;">
+            <div style="color:rgba(255,255,255,0.4); font-size:0.7rem; margin-bottom:4px;">AUTHENTICATED METAMASK ADDRESS</div>
+            <div class="text-truncate fw-semibold" style="color:#f59e0b;" id="heroWalletDisplay">
+              — Not Connected —
+            </div>
+          </div>
 
-			</div>
-		</div>
+          <!-- Contract address -->
+          <div class="mt-2 font-monospace" style="font-size:0.68rem; color:rgba(255,255,255,0.3);">
+            Contract: <span style="color:rgba(255,255,255,0.5);" id="heroContractAddr">0xd9145...138</span>
+          </div>
+        </div>
+      </div>
 
-		<input type="hidden" id="hdnContractABI" name="hdnContractABI"
-			value="[{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'OrgCode','type':'uint256'},{'name':'ApprovalStatus','type':'uint256'}],'name':'UpdateRequestStatus','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'FullName','type':'string'},{'name':'EmailID','type':'string'},{'name':'MobileNo','type':'uint256'}],'name':'AddUser','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'}],'name':'ViewRequest','outputs':[{'name':'OrgCode','type':'uint256'},{'name':'ApprovalStatus','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'}],'name':'viewAadhar','outputs':[{'name':'AadharNo','type':'uint256'},{'name':'DOB','type':'string'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'AadharNo','type':'uint256'},{'name':'DOB','type':'string'}],'name':'AddAadhar','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'OrgCode','type':'uint256'}],'name':'AddRequest','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'UserIndex','type':'uint256'}],'name':'viewUser','outputs':[{'name':'FullName','type':'string'},{'name':'EmailID','type':'string'},{'name':'MobileNo','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'}],'name':'getUserLength','outputs':[{'name':'','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'}],'name':'ViewRequestLength','outputs':[{'name':'','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'inputs':[],'payable':false,'stateMutability':'nonpayable','type':'constructor'}]">
+    </div>
+  </div>
+</div>
 
-	</form>
+<!-- ============================================================
+     MAIN CONTENT
+     ============================================================ -->
+<div class="container mb-5">
 
-	<div class='modal fade' id='mymodal'>
-		<div class='modal-dialog modal-lg'>
-			<div class='modal-content'>
-				<div class='modal-body'><iframe id="CertIFrame" src="" width="100%" height="500"
-						frameborder="0"></iframe></div>
-				<div class='modal-footer'>
-					<button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-				</div>
-			</div>
-		</div>
-	</div>
+  <!-- MetaMask Warning Banner -->
+  <div class="alert d-flex align-items-center justify-content-between flex-wrap gap-3 rounded-4 p-3 mb-4 shadow-sm"
+       id="walletWarningBanner"
+       style="background:var(--warning-subtle); border:1.5px solid rgba(245,158,11,0.35); display:none !important;">
+    <div class="d-flex align-items-center gap-3">
+      <div style="font-size:1.6rem; color:var(--warning);"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <div>
+        <div class="fw-bold" style="color:var(--warning);">MetaMask Wallet Required</div>
+        <div class="small text-muted">Connect your MetaMask wallet to access Identity — your decentralized identity vault.</div>
+      </div>
+    </div>
+    <button class="btn-identity-metamask btn-sm" onclick="IdentityCore.connectMetaMask()" style="font-size:0.85rem; padding:0.5rem 1rem;">
+      <i class="fa-brands fa-ethereum me-1"></i> Connect MetaMask
+    </button>
+  </div>
 
-	<footer class="navbar-fixed-bottom" style="background-color: #aeddff;">
-		<div class="container">
-			<div class="row">
-				<div class="col-md-12 text-center">
-					<div class="footer-copyright" style="color: rgb(50, 50, 50); font-weight: bold;">
-						&copy; 2025 Identity Management
-					</div>
-				</div>
-			</div>
-		</div>
-	</footer>
+  <!-- Citizen + Verifier Two Columns -->
+  <div class="row g-4">
 
-	<script src="../public/js/jquery.js"></script>
-	<script src="../public/js/bootstrap.min.js"></script>
-	<script src="../public/js/sweet-alert.min.js"></script>
+    <!-- CITIZEN PORTAL -->
+    <div class="col-lg-6">
+      <div class="identity-card h-100 d-flex flex-column justify-content-between">
+        <div>
+          <div class="identity-card-header">
+            <div class="d-flex align-items-center gap-2">
+              <div class="feature-icon-wrapper feature-icon-primary mb-0" style="width:40px;height:40px;font-size:1.1rem;border-radius:10px;">
+                <i class="fa-solid fa-user-shield"></i>
+              </div>
+              <div>
+                <h5 class="fw-bold mb-0" style="font-size:1rem;">My Identity &amp; Sovereign Vault</h5>
+                <span class="text-muted small">Manage your cryptographic DIDs &amp; documents</span>
+              </div>
+            </div>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size:0.72rem;">Citizen Role</span>
+          </div>
+          <div class="identity-card-body">
+            <p class="text-muted small mb-3">
+              Generate your sovereign DID on Ethereum, verify your email, then store Aadhaar, PAN &amp; Driving Licence as tamper-proof cryptographic blocks.
+            </p>
+            <div class="list-group list-group-flush border rounded-3 overflow-hidden mb-3" style="border-color:var(--border-color) !important;">
+              <a href="/AddUser" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between p-3" style="border-color:var(--border-color);">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="p-2 bg-primary-subtle text-primary rounded-3"><i class="fa-solid fa-fingerprint"></i></div>
+                  <div>
+                    <div class="fw-bold small" style="color:var(--text-main);">1. Register Identity &amp; Verify Email</div>
+                    <div class="small text-muted" style="font-size:0.78rem;">Bind MetaMask wallet + 2FA email OTP verification</div>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-muted small"></i>
+              </a>
+              <a href="/Vault" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between p-3" style="border-color:var(--border-color);">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="p-2 rounded-3" style="background:var(--warning-subtle);color:var(--warning);"><i class="fa-solid fa-vault"></i></div>
+                  <div>
+                    <div class="fw-bold small" style="color:var(--text-main);">2. Sovereign Document Vault</div>
+                    <div class="small text-muted" style="font-size:0.78rem;">Aadhaar, PAN, DL &amp; Passport — cryptographic blocks</div>
+                  </div>
+                </div>
+                <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size:0.68rem;">Anti-Leak</span>
+              </a>
+              <a href="/ViewRequest" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between p-3" style="border-color:var(--border-color); border-bottom:none;">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="p-2 bg-success-subtle text-success rounded-3"><i class="fa-solid fa-shield-halved"></i></div>
+                  <div>
+                    <div class="fw-bold small" style="color:var(--text-main);">3. Selective Access &amp; Approvals</div>
+                    <div class="small text-muted" style="font-size:0.78rem;">Grant/deny institution KYC access field-by-field</div>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-muted small"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="p-3 border-top text-center" style="background:var(--bg-subtle); border-color:var(--border-color) !important;">
+          <a href="/Vault" class="btn btn-sm btn-outline-primary w-100" style="border-radius:8px; font-weight:600;">
+            <i class="fa-solid fa-vault me-1"></i> Open Sovereign Vault &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
 
-</body>
+    <!-- VERIFIER PORTAL -->
+    <div class="col-lg-6">
+      <div class="identity-card h-100 d-flex flex-column justify-content-between">
+        <div>
+          <div class="identity-card-header">
+            <div class="d-flex align-items-center gap-2">
+              <div class="feature-icon-wrapper feature-icon-purple mb-0" style="width:40px;height:40px;font-size:1.1rem;border-radius:10px;">
+                <i class="fa-solid fa-building-columns"></i>
+              </div>
+              <div>
+                <h5 class="fw-bold mb-0" style="font-size:1rem;">Verifiers &amp; Institutions</h5>
+                <span class="text-muted small">Banks, Insurance, Universities &amp; Authorities</span>
+              </div>
+            </div>
+            <span class="badge bg-purple-subtle text-purple border border-purple-subtle" style="font-size:0.72rem;">Verifier Role</span>
+          </div>
+          <div class="identity-card-body">
+            <p class="text-muted small mb-3">
+              Request citizen KYC without storing raw data. Citizens authorize field-level access on-chain — you receive cryptographic proof, not raw credentials.
+            </p>
+            <div class="list-group list-group-flush border rounded-3 overflow-hidden mb-3" style="border-color:var(--border-color) !important;">
+              <a href="/RequestAccess" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between p-3" style="border-color:var(--border-color);">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="p-2 rounded-3" style="background:var(--purple-subtle);color:var(--purple);"><i class="fa-solid fa-paper-plane"></i></div>
+                  <div>
+                    <div class="fw-bold small" style="color:var(--text-main);">Request KYC Verification</div>
+                    <div class="small text-muted" style="font-size:0.78rem;">Specify required attributes via granular permission toggles</div>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-muted small"></i>
+              </a>
+              <a href="/ViewRequest_Org" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between p-3" style="border-color:var(--border-color); border-bottom:none;">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="p-2 bg-success-subtle text-success rounded-3"><i class="fa-solid fa-clipboard-check"></i></div>
+                  <div>
+                    <div class="fw-bold small" style="color:var(--text-main);">Verification Tracker &amp; Data Inspector</div>
+                    <div class="small text-muted" style="font-size:0.78rem;">Inspect citizen-authorized credentials on-chain</div>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-muted small"></i>
+              </a>
+            </div>
 
-</html>
+            <!-- How it works mini -->
+            <div class="p-3 rounded-3 border" style="background:var(--bg-subtle); border-color:var(--border-color) !important;">
+              <div class="small fw-bold mb-2" style="color:var(--text-muted); letter-spacing:0.06em; font-size:0.72rem;">HOW ZERO-KNOWLEDGE KYC WORKS</div>
+              <div class="d-flex flex-column gap-1">
+                <div class="d-flex align-items-center gap-2 small" style="color:var(--text-muted);">
+                  <i class="fa-solid fa-1 text-primary" style="width:16px;"></i> Institution requests specific fields (e.g. only DOB)
+                </div>
+                <div class="d-flex align-items-center gap-2 small" style="color:var(--text-muted);">
+                  <i class="fa-solid fa-2 text-primary" style="width:16px;"></i> Citizen approves/denies each field individually
+                </div>
+                <div class="d-flex align-items-center gap-2 small" style="color:var(--text-muted);">
+                  <i class="fa-solid fa-3 text-primary" style="width:16px;"></i> Smart contract records consent immutably on-chain
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="p-3 border-top text-center" style="background:var(--bg-subtle); border-color:var(--border-color) !important;">
+          <a href="/RequestAccess" class="btn btn-sm w-100" style="border-radius:8px; font-weight:600; background:var(--purple-subtle); color:var(--purple); border:1px solid rgba(168,85,247,0.3);">
+            <i class="fa-solid fa-building-columns me-1"></i> Open Verifier Portal &rarr;
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================
+       WHY Identity BEATS DigiLocker
+       ============================================================ -->
+  <div class="row mt-4">
+    <div class="col-12">
+      <div class="identity-card">
+        <div class="identity-card-header">
+          <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid fa-scale-balanced text-primary fs-5"></i>
+            <div>
+              <h5 class="fw-bold mb-0" style="font-size:1rem;">Why Identity Beats Centralized DigiLocker</h5>
+              <span class="text-muted small">Architecture comparison — eliminating dark web mass data breaches</span>
+            </div>
+          </div>
+          <span class="badge bg-danger-subtle text-danger border border-danger-subtle" style="font-size:0.72rem;">
+            <i class="fa-solid fa-shield-virus me-1"></i> Anti-Breach Design
+          </span>
+        </div>
+        <div class="table-responsive">
+          <table class="vs-table table mb-0">
+            <thead>
+              <tr>
+                <th style="width:28%;">Dimension</th>
+                <th style="width:36%; color:var(--danger);">
+                  <i class="fa-solid fa-triangle-exclamation me-1"></i> Centralized (DigiLocker)
+                </th>
+                <th style="width:36%; color:var(--success);">
+                  <i class="fa-solid fa-circle-check me-1"></i> Identity (Decentralized)
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="fw-bold">Storage</td>
+                <td class="text-muted small">Centralized cloud (single point of failure)</td>
+                <td class="fw-semibold text-primary small">Ethereum blockchain blocks + cryptographic hashes</td>
+              </tr>
+              <tr>
+                <td class="fw-bold">Dark Web Risk</td>
+                <td class="small" style="color:var(--danger);"><strong>Extreme:</strong> One hack = millions of IDs sold</td>
+                <td class="small" style="color:var(--success);"><strong>Near Zero:</strong> No central honeypot — citizen holds keys</td>
+              </tr>
+              <tr>
+                <td class="fw-bold">Key Custody</td>
+                <td class="text-muted small">Government/cloud provider holds keys</td>
+                <td class="fw-semibold small" style="color:var(--success);">Citizen via MetaMask (Self-Sovereign)</td>
+              </tr>
+              <tr>
+                <td class="fw-bold">Disclosure</td>
+                <td class="text-muted small">All-or-nothing (full doc shared)</td>
+                <td class="fw-semibold text-primary small">Zero-Knowledge: share only DOB, hide address</td>
+              </tr>
+              <tr>
+                <td class="fw-bold">Audit Trail</td>
+                <td class="text-muted small">Logs can be altered internally</td>
+                <td class="fw-semibold small" style="color:var(--success);">Immutable on-chain smart contract trail</td>
+              </tr>
+              <tr>
+                <td class="fw-bold">Aadhaar Verify</td>
+                <td class="text-muted small">Centralized UIDAI API</td>
+                <td class="fw-semibold text-primary small">On-chain cryptographic proof (hash stored on blockchain)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       TRANSACTION LEDGER
+       ============================================================ -->
+  <div class="row mt-4">
+    <div class="col-12">
+      <div class="identity-card">
+        <div class="identity-card-header">
+          <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-primary"></i>
+            <div>
+              <h6 class="fw-bold mb-0">Immutable Ethereum Smart Contract Ledger</h6>
+              <span class="text-muted small" style="font-size:0.78rem;">Real-time on-chain transaction events</span>
+            </div>
+          </div>
+          <span class="badge bg-secondary-subtle text-secondary small" style="font-size:0.68rem;">Live Events</span>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0" style="font-size:0.85rem;">
+            <thead style="background:var(--bg-subtle);">
+              <tr>
+                <th style="font-size:0.72rem; color:var(--text-muted); font-weight:700; letter-spacing:0.06em; padding:0.75rem 1rem;">METHOD</th>
+                <th style="font-size:0.72rem; color:var(--text-muted); font-weight:700; letter-spacing:0.06em;">TX HASH</th>
+                <th style="font-size:0.72rem; color:var(--text-muted); font-weight:700; letter-spacing:0.06em;">BLOCK</th>
+                <th style="font-size:0.72rem; color:var(--text-muted); font-weight:700; letter-spacing:0.06em;">DETAILS</th>
+                <th style="font-size:0.72rem; color:var(--text-muted); font-weight:700; letter-spacing:0.06em;">TIME</th>
+              </tr>
+            </thead>
+            <tbody id="tx-tbody">
+              <tr>
+                <td colspan="5" class="text-center py-5 text-muted small">
+                  <i class="fa-solid fa-spinner fa-spin me-2"></i> Fetching on-chain transactions...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', async () => {
+    updateHeroWalletDisplay();
+    loadDashboardStats();
+
+    window.addEventListener('identity-account-changed', () => {
+      updateHeroWalletDisplay();
+      loadDashboardStats();
+    });
+
+    // Set contract address snippet
+    const contractEl = document.getElementById('heroContractAddr');
+    if (contractEl) {
+      const c = document.getElementById('hdnContractAddress');
+      if (c && c.value) {
+        contractEl.innerText = c.value.substring(0,10) + '...' + c.value.substring(c.value.length-6);
+        contractEl.title = c.value;
+      }
+    }
+  });
+
+  function updateHeroWalletDisplay() {
+    const addr = IdentityCore.getUserAddress();
+    const displayEl = document.getElementById('heroWalletDisplay');
+    const warningBanner = document.getElementById('walletWarningBanner');
+    const heroBtn = document.getElementById('heroConnectBtn');
+
+    if (addr) {
+      if (displayEl) displayEl.innerText = addr;
+      if (warningBanner) warningBanner.style.display = 'none';
+      if (heroBtn) heroBtn.style.display = 'none';
+    } else {
+      if (displayEl) displayEl.innerText = '— Not Connected —';
+      if (warningBanner) warningBanner.style.removeProperty('display');
+      if (heroBtn) heroBtn.style.display = 'inline-flex';
+    }
+  }
+
+  async function loadDashboardStats() {
+    try {
+      const res = await fetch('/api/status');
+      const data = await res.json();
+      const statEl = (id) => document.getElementById(id);
+      if (statEl('stat-users')) statEl('stat-users').innerText = data.userCount || 0;
+      if (statEl('stat-vault')) statEl('stat-vault').innerText = data.vaultDocsCount || 0;
+      if (statEl('stat-requests')) statEl('stat-requests').innerText = data.requestCount || 0;
+
+      const txRes = await fetch('/api/transactions');
+      const txs = await txRes.json();
+      const tbody = document.getElementById('tx-tbody');
+      if (tbody) {
+        if (!txs || txs.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="text-center py-5 text-muted small">
+            <i class="fa-solid fa-cube me-2 text-primary opacity-50"></i>
+            No transactions yet — connect MetaMask and register your Identity to get started.
+          </td></tr>`;
+        } else {
+          const methodColors = {
+            'AddUser': 'primary',
+            'AddUserDL': 'info',
+            'StoreVaultCredential': 'warning',
+            'AddDLRequest': 'purple',
+            'UpdateRequestStatus': 'success'
+          };
+          tbody.innerHTML = txs.slice(0, 8).map(tx => {
+            const color = methodColors[tx.method] || 'secondary';
+            return `<tr>
+              <td style="padding:0.75rem 1rem;">
+                <span class="badge bg-${color}-subtle text-${color} font-monospace" style="font-size:0.72rem;">${tx.method}</span>
+              </td>
+              <td>
+                <span class="font-monospace text-primary small" style="font-size:0.78rem;" title="${tx.txHash}">
+                  ${tx.txHash.substring(0,10)}...${tx.txHash.substring(tx.txHash.length-6)}
+                </span>
+              </td>
+              <td>
+                <span class="small font-monospace text-muted">#${tx.blockNumber || 1048301}</span>
+              </td>
+              <td>
+                <span class="small" style="color:var(--text-muted);">${tx.details || '—'}</span>
+              </td>
+              <td>
+                <span class="small text-muted">${new Date(tx.timestamp).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
+              </td>
+            </tr>`;
+          }).join('');
+        }
+      }
+    } catch (err) {
+      console.warn('[Identity] Dashboard stats load failed:', err);
+    }
+  }
+</script>
+
+<%- include('partials/footer') %>

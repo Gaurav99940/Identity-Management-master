@@ -4,7 +4,13 @@
   "description": "POC on Ethereum blockchain for Identity management",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node app.js",
+    "dev": "node app.js",
+    "build": "node scripts/verify.js",
+    "test": "node scripts/verify.js"
+  },
+  "engines": {
+    "node": ">=18.x"
   },
   "keywords": [
     "POC",
@@ -19,10 +25,11 @@
   "license": "ISC",
   "dependencies": {
     "body-parser": "^1.18.3",
+    "cors": "^2.8.5",
     "ejs": "^3.1.10",
     "ethers": "^6.15.0",
     "express": "^4.19.2",
-    "ipfs-http-client": "^60.0.0",
+    "ipfs-http-client": "^56.0.3",
     "multer": "^2.0.2",
     "web3": "^4.16.0"
   }

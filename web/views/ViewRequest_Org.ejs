@@ -1,213 +1,178 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="">
-<meta name="author" content="">
-<title>Identity Management</title>
+<%- include('partials/header') %>
 
-<link rel="stylesheet" href="../public/css/bootstrap.min.css" type="text/css">
-<link rel="stylesheet" href="../public/css/style.css" type="text/css">
-<link rel="stylesheet" href="../public/css/sweet-alert.css" type="text/css">
-<link rel="stylesheet" href="../public/css/style_bank.css" type="text/css">
+<div class="container my-5">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <div class="mb-1">
+        <a href="/" class="text-decoration-none text-muted small">
+          <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+        </a>
+      </div>
+      <h3 class="fw-bold mb-0" style="color:var(--text-main);">Institution Verification Tracker</h3>
+      <p class="text-muted small mb-0">Monitor authorization status and inspect verified citizen KYC credentials</p>
+    </div>
+
+    <!-- Citizen Address Picker -->
+    <div class="d-flex align-items-center gap-2">
+      <div class="input-group input-group-sm" style="max-width:380px;">
+        <span class="input-group-text">
+          <i class="fa-solid fa-user-shield text-primary"></i>
+        </span>
+        <input type="text" class="form-control font-monospace" id="txtLookupAddress"
+               placeholder="Citizen Wallet Address" style="font-size:0.8rem;">
+        <button class="btn btn-outline-secondary" type="button" onclick="loadOrgRequests()">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tracker Card -->
+  <div class="identity-card">
+    <div class="identity-card-header">
+      <div class="d-flex align-items-center gap-2">
+        <div class="feature-icon-wrapper feature-icon-purple mb-0" style="width:32px;height:32px;font-size:0.9rem;border-radius:9px;">
+          <i class="fa-solid fa-list-check"></i>
+        </div>
+        <h6 class="fw-bold mb-0">Dispatched KYC Verifications</h6>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="/RequestAccess" class="btn-identity-institution" style="font-size:0.82rem;padding:0.4rem 0.9rem;border-radius:8px;">
+          <i class="fa-solid fa-plus me-1"></i> New Request
+        </a>
+        <button class="btn btn-sm btn-outline-secondary" onclick="loadOrgRequests()" style="border-radius:8px;">
+          <i class="fa-solid fa-rotate"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light small text-uppercase">
+          <tr>
+            <th style="font-size:0.72rem;padding:0.75rem 1rem;">#</th>
+            <th style="font-size:0.72rem;">Requesting Institution</th>
+            <th style="font-size:0.72rem;">Citizen Wallet</th>
+            <th style="font-size:0.72rem;">Status</th>
+            <th style="font-size:0.72rem;" class="text-center">Decrypted Data Access</th>
+          </tr>
+        </thead>
+        <tbody id="requestlistparent">
+          <tr>
+            <td colspan="5" class="text-center py-5 text-muted">
+              <i class="fa-solid fa-spinner fa-spin fa-2x mb-3 text-purple d-block"></i>
+              Checking smart contract for verification state...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Hidden Form -->
+    <form name="IntelitixForm" id="IntelitixForm" method="post" action="/ViewRequestDetail_Org">
+      <input type="hidden" name="hdnRequestIndex"    id="hdnRequestIndex"    value="0">
+      <input type="hidden" name="hdnInstitutionName" id="hdnInstitutionName" value="">
+      <input type="hidden" name="hdnUserAddress"     id="hdnUserAddress"     value="">
+    </form>
+  </div>
+</div>
 
 <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Pre-fill with connected wallet
+    const addr = IdentityCore.getUserAddress();
+    if (addr) document.getElementById('txtLookupAddress').value = addr;
+    loadOrgRequests();
+  });
 
-var UserAddress="";
+  async function loadOrgRequests() {
+    const tbody = document.getElementById('requestlistparent');
+    const targetAddr = (document.getElementById('txtLookupAddress').value || '').trim();
 
-window.addEventListener('load', async () => {
-    if (window.ethereum) {
-        window.web3 = new Web3(ethereum);
-        try {
-            await ethereum.enable();
-			UserAddress=web3.eth.coinbase;
-			ViewDLRequestLength();
-        } catch (error) {
-            alert("User denied account access...");
+    if (!targetAddr) {
+      tbody.innerHTML = `<tr><td colspan="5" class="text-center py-5 text-muted small">
+        <i class="fa-solid fa-wallet mb-2 d-block fs-3 text-primary opacity-50"></i>
+        Enter a citizen wallet address to query KYC records.
+      </td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center py-5 text-muted">
+      <i class="fa-solid fa-spinner fa-spin fa-2x mb-3 text-purple d-block"></i>
+      Querying ledger for ${targetAddr.substring(0,10)}...
+    </td></tr>`;
+
+    try {
+      const requests = await IdentityCore.getUserRequests(targetAddr);
+
+      if (!requests || requests.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-5">
+          <div class="mb-3 fs-1 text-muted opacity-50"><i class="fa-regular fa-clipboard"></i></div>
+          <h6 class="fw-bold" style="color:var(--text-main);">No Verification Records Found</h6>
+          <p class="text-muted small mb-3">No requests found for wallet <span class="font-monospace">${targetAddr.substring(0,12)}...</span></p>
+          <a href="/RequestAccess" class="btn-identity-institution" style="font-size:0.82rem;padding:0.4rem 0.9rem;border-radius:8px;text-decoration:none;">
+            <i class="fa-solid fa-paper-plane me-1"></i> Send a KYC Request
+          </a>
+        </td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = requests.map((req, index) => {
+        const instName = req.RequestedBy || 'Institution';
+        const status   = Number(req.DL_OverAll_Status);
+        let badgeHtml  = '';
+        let actionBtn  = '';
+
+        if (status === 1) {
+          badgeHtml = '<span class="badge-status badge-status-waiting"><i class="fa-regular fa-clock"></i> Waiting Approval</span>';
+          actionBtn = '<span class="text-muted small"><i class="fa-solid fa-lock me-1"></i>Encrypted (Pending)</span>';
+        } else if (status === 2) {
+          badgeHtml = '<span class="badge-status badge-status-partial"><i class="fa-solid fa-shield-halved"></i> Partial Access</span>';
+          actionBtn = `<button type="button" class="btn btn-sm btn-outline-primary" style="border-radius:8px;" onclick="viewOrgDetail(${index},'${escQ(instName)}')"><i class="fa-solid fa-id-card me-1"></i>View Data</button>`;
+        } else if (status === 3) {
+          badgeHtml = '<span class="badge-status badge-status-approved"><i class="fa-solid fa-circle-check"></i> Approved</span>';
+          actionBtn = `<button type="button" class="btn btn-sm btn-outline-success" style="border-radius:8px;" onclick="viewOrgDetail(${index},'${escQ(instName)}')"><i class="fa-solid fa-id-card me-1"></i>View Data</button>`;
+        } else if (status === 4) {
+          badgeHtml = '<span class="badge-status badge-status-rejected"><i class="fa-solid fa-ban"></i> Access Denied</span>';
+          actionBtn = '<span class="text-danger small"><i class="fa-solid fa-lock me-1"></i>Denied</span>';
+        } else {
+          badgeHtml = '<span class="badge bg-secondary-subtle text-secondary">Unknown</span>';
+          actionBtn = '&mdash;';
         }
+
+        return `<tr>
+          <td style="padding:0.75rem 1rem;"><span class="font-monospace fw-bold text-muted">#${index+1}</span></td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <div style="width:28px;height:28px;background:var(--purple-subtle);color:var(--purple);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;">
+                <i class="fa-solid fa-building-columns"></i>
+              </div>
+              <span class="fw-semibold small" style="color:var(--text-main);">${instName}</span>
+            </div>
+          </td>
+          <td><span class="font-monospace small text-muted">${targetAddr.substring(0,10)}...${targetAddr.slice(-6)}</span></td>
+          <td>${badgeHtml}</td>
+          <td class="text-center">${actionBtn}</td>
+        </tr>`;
+      }).join('');
+
+    } catch (err) {
+      console.error(err);
+      tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-danger small">
+        <i class="fa-solid fa-triangle-exclamation me-1"></i> Query Error: ${err.message}
+      </td></tr>`;
     }
-    else if (window.web3) {
-        window.web3 = new Web3(web3.currentProvider);
-		UserAddress=web3.eth.coinbase;
-		ViewDLRequestLength();
-    }
-    else {
-        alert('Non-Ethereum browser detected. You should consider trying MetaMask!');
-    }
-});
+  }
 
+  function escQ(str) { return str.replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
 
-function ViewDLRequestLength()
-{
-	var ABIString = document.getElementById("hdnContractABI").value; 
-	ABIString = ABIString.replace(/'/g , "\"");
-	ABIJSON = JSON.parse(ABIString);
-	MyContract = web3.eth.contract(ABIJSON).at("<%=ContractAddress%>");
-	
-	MyContract.ViewDLRequestLength.call(UserAddress, function(error, result){
-		if(!error)
-		{
-			RequestLength=result.toNumber();
-			
-			(function loop(i) {
-				if (i < RequestLength) new Promise(resolve => {
-					ViewDLRequestHeader(i);
-					setTimeout(resolve, 1000);
-				}).then(loop.bind(null, i+1));
-			})(0);
-			
-		}
-		else
-		{
-			swal(error);
-		}
-	})
-}
-
-function ViewDLRequestHeader(index)
-{
-	requestlistparent = document.getElementById("requestlistparent");
-	
-	MyContract.ViewDLRequestHeader.call(UserAddress,index, function(error, result){
-		if(!error)
-		{
-			InstitutionName="";
-			ApprovalStatus="";
-			ApprovalStatusText="";
-			
-			InstitutionName = result[0];
-			ApprovalStatus = result[1].toNumber();
-			
-			if(ApprovalStatus == "1")
-			{
-				ApprovalStatusText = "Waiting Approval";
-				var listHTML = "<tr><td>"+InstitutionName+"</td><td>"+ApprovalStatusText+"</td><td align='center'>&nbsp;</td></tr>";
-			}
-			else if(ApprovalStatus == "2")
-			{
-				ApprovalStatusText = "Partially Approved";
-				var listHTML = "<tr><td>"+InstitutionName+"</td><td>"+ApprovalStatusText+"</td><td align='center'><button type='button' class='btn btnsm btn-primary' onClick='ViewDLRequestDetail("+index+",\""+InstitutionName+"\")'>View Data</button></td></tr>";
-			}
-			else if(ApprovalStatus == "3")
-			{
-				ApprovalStatusText = "Approved";
-				var listHTML = "<tr><td>"+InstitutionName+"</td><td>"+ApprovalStatusText+"</td><td align='center'><button type='button' class='btn btnsm btn-primary' onClick='ViewDLRequestDetail("+index+",\""+InstitutionName+"\")'>View Data</button></td></tr>";
-			}
-			else if(ApprovalStatus == "4")
-			{
-				ApprovalStatusText = "Rejected";
-				var listHTML = "<tr><td>"+InstitutionName+"</td><td>"+ApprovalStatusText+"</td><td align='center'>&nbsp;</td></tr>";
-			}
-			
-			requestlistparent.insertAdjacentHTML('beforeend',listHTML);
-		}
-		else
-		{
-			console.log(error);
-		}
-	})
-}
-
-function ViewDLRequestDetail(index, InstitutionName)
-{
-	Frm = document.IntelitixForm;
-	
-	Frm.hdnRequestIndex.value = index;
-	Frm.hdnInstitutionName.value = InstitutionName;
-	Frm.submit();
-}
-
+  function viewOrgDetail(index, instName) {
+    document.getElementById('hdnRequestIndex').value    = index;
+    document.getElementById('hdnInstitutionName').value = instName;
+    document.getElementById('hdnUserAddress').value     = document.getElementById('txtLookupAddress').value.trim();
+    document.getElementById('IntelitixForm').submit();
+  }
 </script>
 
-</head>
-<body id="page-top">
-<nav id="mainNav"class="navbar navbar-fixed-top" style="background-color: #e3f2fd; height: 10vh;">
-<div class="container">
-	<!-- Brand and toggle get grouped for better mobile display -->
-	<div class="navbar-header">
-		<button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#bs-example-navbar-collapse-1">
-		<span class="sr-only">Toggle navigation</span>
-		<span class="icon-bar"></span>
-		<span class="icon-bar"></span>
-		<span class="icon-bar"></span>
-		</button>
-		<img src="../public/img/blockchain.jpeg" width="50px" style="border-radius: 50%; margin: 10%;">
-	</div>
-	
-	<style>
-		.navbar-nav .page-scroll {
-			color: white;
-			background-color: #007bff;
-			padding: 10px 15px;
-			border-radius: 5px;
-			text-decoration: none;
-			margin-top: 15%;
-		}
-		.navbar-nav .page-scroll:hover {
-			color: black;
-			background-color: #0056b3;
-		}
-	</style>
-
-	<div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
-		<ul class="nav navbar-nav navbar-right">
-			<li>
-				<a class="page-scroll" href="/">Home</a>
-			</li>
-		</ul>
-	</div>
-	<!-- /.navbar-collapse -->
-	
-</div>
-<!-- /.container -->
-</nav>
-
-<form name="IntelitixForm" method="post" action="ViewRequestDetail_Org">
-<div class="container container_body">
-	<div class="row">
-		<div class="col-md-6 center-block">
-			<div class="panel panel-info">
-				<div class="panel-heading">
-					<h3 class="panel-title">View Requested Data</h3>
-				</div>
-				<div class="panel-body">
-					<table class="table table-bordered" id="requestlistparent">
-						<tr>
-							<td width="40" align="center"><b>Institution Name</b></td>
-							<td width="40" align="center"><b>Approval Status</b></td>
-							<td width="20" align="center"><b>More Info</b></td>
-						</tr>
-					</table>
-				</div>
-			</div>
-		</div>
-	</div>
-</div>
-
-<input type="hidden" id="hdnRequestIndex" name="hdnRequestIndex" value="">
-<input type="hidden" id="hdnInstitutionName" name="hdnInstitutionName" value="">
-<input type="hidden" id="hdnContractABI" name="hdnContractABI" value="[{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'}],'name':'ViewDLRequestDetail','outputs':[{'name':'RequestedBy','type':'string'},{'name':'DL_No','type':'uint256'},{'name':'DL_Name','type':'uint256'},{'name':'DL_DOB','type':'uint256'},{'name':'DL_Hash','type':'uint256'},{'name':'DL_Address','type':'uint256'},{'name':'DL_OverAll_Status','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'FullName','type':'string'},{'name':'EmailID','type':'string'},{'name':'MobileNo','type':'uint256'}],'name':'AddUser','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'}],'name':'ViewDLRequestLength','outputs':[{'name':'','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'DL_No','type':'string'},{'name':'DL_Name','type':'string'},{'name':'DL_DOB','type':'string'},{'name':'DL_Hash','type':'bytes'},{'name':'DL_Address','type':'string'}],'name':'AddUserDL','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'}],'name':'viewUserDL','outputs':[{'name':'DL_No_S','type':'uint256'},{'name':'DL_No_V','type':'string'},{'name':'DL_Name_S','type':'uint256'},{'name':'DL_Name_V','type':'string'},{'name':'DL_DOB_S','type':'uint256'},{'name':'DL_DOB_V','type':'string'},{'name':'DL_Hash_S','type':'uint256'},{'name':'DL_Hash_V','type':'bytes'},{'name':'DL_Address_S','type':'uint256'},{'name':'DL_Address_V','type':'string'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'}],'name':'ViewDLRequestHeader','outputs':[{'name':'RequestedBy','type':'string'},{'name':'DL_OverAll_Status','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'UserIndex','type':'uint256'}],'name':'viewUser','outputs':[{'name':'FullName','type':'string'},{'name':'EmailID','type':'string'},{'name':'MobileNo','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'},{'name':'DL_No','type':'uint256'},{'name':'DL_Name','type':'uint256'},{'name':'DL_DOB','type':'uint256'},{'name':'DL_Hash','type':'uint256'},{'name':'DL_Address','type':'uint256'},{'name':'DL_OverAll_Status','type':'uint256'}],'name':'UpdateRequestStatus','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestedBy','type':'string'},{'name':'DL_No','type':'uint256'},{'name':'DL_Name','type':'uint256'},{'name':'DL_DOB','type':'uint256'},{'name':'DL_Hash','type':'uint256'},{'name':'DL_Address','type':'uint256'},{'name':'DL_OverAll_Status','type':'uint256'}],'name':'AddDLRequest','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'inputs':[],'payable':false,'stateMutability':'nonpayable','type':'constructor'}]">
-
-</form>
-
-<footer class="navbar-fixed-bottom" style="background-color: #aeddff;">
-<div class="container">
-	<div class="row">
-		<div class="col-md-12 text-center">
-			<div class="footer-copyright" style="color: rgb(50, 50, 50); font-weight: bold;">
-				&copy; 2025 Identity Management
-			</div>
-		</div>
-	</div>
-</div>
-</footer>
-
-<!-- jQuery -->
-
-<script src="../public/js/jquery.js"></script>
-<script src="../public/js/bootstrap.min.js"></script>
-<script src="../public/js/sweet-alert.min.js"></script>
-
-</body>
-</html>
+<%- include('partials/footer') %>

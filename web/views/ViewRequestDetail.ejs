@@ -1,328 +1,275 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="">
-<meta name="author" content="">
-<title>Identity Management</title>
+<%- include('partials/header') %>
 
-<link rel="stylesheet" href="../public/css/bootstrap.min.css" type="text/css">
-<link rel="stylesheet" href="../public/css/style.css" type="text/css">
-<link rel="stylesheet" href="../public/css/sweet-alert.css" type="text/css">
+<div class="container my-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-7 col-md-9">
+
+      <!-- Back button -->
+      <div class="mb-3">
+        <a href="/ViewRequest" class="text-decoration-none text-muted small">
+          <i class="fa-solid fa-arrow-left me-1"></i> Back to Requests Inbox
+        </a>
+      </div>
+
+      <div class="identity-card">
+        <div class="identity-card-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="feature-icon-wrapper feature-icon-primary mb-0" style="width: 38px; height: 38px; font-size: 1rem; border-radius: 10px;">
+              <i class="fa-solid fa-sliders"></i>
+            </div>
+            <div>
+              <h5 class="fw-bold mb-0">Authorize Access Request</h5>
+              <span class="text-muted small">Selectively grant or deny credentials to the requesting institution</span>
+            </div>
+          </div>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Request #<%= parseInt(RequestIndex, 10) + 1 %></span>
+        </div>
+
+        <div class="identity-card-body">
+          
+          <!-- Request Header Card -->
+          <div class="p-3 rounded-3 border mb-4" style="background:var(--bg-subtle); border-color:var(--border-color) !important;">
+            <div class="row align-items-center gy-2">
+              <div class="col-md-7">
+                <span class="small text-muted d-block">Requesting Institution:</span>
+                <span class="fw-bold fs-6" style="color:var(--text-main);">
+                  <i class="fa-solid fa-building-columns text-purple me-1"></i> <%= InstitutionName %>
+                </span>
+              </div>
+              <div class="col-md-5 text-md-end">
+                <span class="small text-muted d-block">Citizen Wallet:</span>
+                <span class="font-monospace small text-muted text-break" id="lblDetailWallet">
+                  <%= typeof UserAddress !== 'undefined' && UserAddress ? UserAddress : 'Loading...' %>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-muted small mb-3">
+            Below are the specific Driving Licence attributes requested by <strong><%= InstitutionName %></strong>. Toggle the switches to decide which attributes you allow them to decrypt and view.
+          </p>
+
+          <!-- Requested Fields Container -->
+          <div id="requestlistchild" class="mb-4">
+            <div class="text-center py-4 text-muted">
+              <i class="fa-solid fa-spinner fa-spin me-2"></i> Fetching request details from blockchain...
+            </div>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleDetailSwitches(true)">
+              <i class="fa-solid fa-check-double me-1"></i> Grant All
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleDetailSwitches(false)">
+              <i class="fa-solid fa-ban me-1"></i> Deny All
+            </button>
+          </div>
+
+          <!-- Submit Buttons -->
+          <div class="row g-2">
+            <div class="col-md-8">
+              <button type="button" id="btnUpdateStatus" class="btn btn-identity-primary w-100 py-2" onclick="UpdateRequestStatus()">
+                <i class="fa-solid fa-shield-check me-1"></i> Confirm & Authorize Selected
+              </button>
+            </div>
+            <div class="col-md-4">
+              <button type="button" id="btnRejectAll" class="btn btn-outline-danger w-100 py-2" onclick="rejectEntireRequest()">
+                <i class="fa-solid fa-xmark me-1"></i> Reject All
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="p-3 border-top text-center" style="background:var(--bg-subtle); border-color:var(--border-color) !important;">
+          <span class="small text-muted">
+            <i class="fa-solid fa-lock text-success me-1"></i> Zero-Knowledge Access Control: Denied fields remain encrypted and strictly inaccessible to the institution.
+          </span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
 
 <script>
+  let targetUserAddress = "<%= typeof UserAddress !== 'undefined' && UserAddress ? UserAddress : '' %>";
+  const requestIndex = parseInt("<%=RequestIndex%>", 10) || 0;
 
-var UserAddress="";
+  // Stored requested field indicators (1 if requested)
+  let req_DL_No = 0;
+  let req_DL_Name = 0;
+  let req_DL_DOB = 0;
+  let req_DL_Hash = 0;
+  let req_DL_Address = 0;
 
-var DL_No = 0;
-var DL_Name = 0;
-var DL_DOB = 0;
-var DL_Hash = 0;
-var DL_Address = 0;
-
-window.addEventListener('load', async () => {
-    if (window.ethereum) {
-        window.web3 = new Web3(ethereum);
-        try {
-            await ethereum.enable();
-			UserAddress=web3.eth.coinbase;
-			ViewDLRequestDetail();
-        } catch (error) {
-            alert("User denied account access...");
-        }
+  document.addEventListener('DOMContentLoaded', async () => {
+    if (!targetUserAddress) {
+      targetUserAddress = IdentityCore.getUserAddress();
     }
-    else if (window.web3) {
-        window.web3 = new Web3(web3.currentProvider);
-		UserAddress=web3.eth.coinbase;
-		ViewDLRequestDetail();
+    document.getElementById('lblDetailWallet').innerText = targetUserAddress;
+    loadRequestDetail();
+  });
+
+  async function loadRequestDetail() {
+    const container = document.getElementById('requestlistchild');
+    try {
+      const requests = await IdentityCore.getUserRequests(targetUserAddress);
+      const req = requests && requests[requestIndex];
+
+      if (!req) {
+        container.innerHTML = `
+          <div class="alert alert-warning">
+            Request #${requestIndex + 1} not found for address ${targetUserAddress}.
+          </div>
+        `;
+        return;
+      }
+
+      req_DL_No = Number(req.DL_No);
+      req_DL_Name = Number(req.DL_Name);
+      req_DL_DOB = Number(req.DL_DOB);
+      req_DL_Hash = Number(req.DL_Hash);
+      req_DL_Address = Number(req.DL_Address);
+
+      let rowsHtml = '';
+
+      if (req_DL_No >= 1) {
+        const isChecked = req_DL_No === 2 || req_DL_No === 1 ? 'checked' : '';
+        rowsHtml += createFieldRow('chk_DL_No', 'Driving Licence Number', 'Official registration code', 'fa-hashtag', isChecked);
+      }
+      if (req_DL_Name >= 1) {
+        const isChecked = req_DL_Name === 2 || req_DL_Name === 1 ? 'checked' : '';
+        rowsHtml += createFieldRow('chk_DL_Name', 'Name as per Driving Licence', 'Legal name of the licence holder', 'fa-user', isChecked);
+      }
+      if (req_DL_DOB >= 1) {
+        const isChecked = req_DL_DOB === 2 || req_DL_DOB === 1 ? 'checked' : '';
+        rowsHtml += createFieldRow('chk_DL_DOB', 'Date Of Birth', 'For age and identity verification', 'fa-calendar', isChecked);
+      }
+      if (req_DL_Hash >= 1) {
+        const isChecked = req_DL_Hash === 2 || req_DL_Hash === 1 ? 'checked' : '';
+        rowsHtml += createFieldRow('chk_DL_Hash', 'Digital Licence Copy / Proof', 'Cryptographic document hash on ledger', 'fa-file-shield', isChecked);
+      }
+      if (req_DL_Address >= 1) {
+        const isChecked = req_DL_Address === 2 || req_DL_Address === 1 ? 'checked' : '';
+        rowsHtml += createFieldRow('chk_DL_Address', 'Address as per Driving Licence', 'Residential address for proof of address', 'fa-location-dot', isChecked);
+      }
+
+      if (!rowsHtml) {
+        rowsHtml = '<div class="alert alert-info">No specific attributes were specified in this request.</div>';
+      }
+
+      container.innerHTML = rowsHtml;
+    } catch (e) {
+      console.error(e);
+      container.innerHTML = `<div class="text-danger small py-3">Error fetching details: ${e.message}</div>`;
     }
-    else {
-        alert('Non-Ethereum browser detected. You should consider trying MetaMask!');
+  }
+
+  function createFieldRow(id, title, desc, icon, checked) {
+    return `
+      <div class="permission-row">
+        <div class="d-flex align-items-center gap-3">
+          <div class="p-2 rounded-3 border text-primary" style="width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; background:var(--bg-subtle);">
+            <i class="fa-solid ${icon} small"></i>
+          </div>
+          <div>
+            <div class="fw-semibold" style="color:var(--text-main);">${title}</div>
+            <div class="small text-muted">${desc}</div>
+          </div>
+        </div>
+        <div class="form-check form-switch m-0">
+          <input class="form-check-input detail-switch" type="checkbox" id="${id}" ${checked}>
+        </div>
+      </div>
+    `;
+  }
+
+  function toggleDetailSwitches(state) {
+    document.querySelectorAll('.detail-switch').forEach(s => s.checked = state);
+  }
+
+  async function UpdateRequestStatus() {
+    let accessReqCount = 0;
+    let accessPerCount = 0;
+
+    let final_DL_No = req_DL_No;
+    let final_DL_Name = req_DL_Name;
+    let final_DL_DOB = req_DL_DOB;
+    let final_DL_Hash = req_DL_Hash;
+    let final_DL_Address = req_DL_Address;
+
+    if (req_DL_No >= 1) {
+      accessReqCount++;
+      const el = document.getElementById("chk_DL_No");
+      if (el && el.checked) { final_DL_No = 2; accessPerCount++; } else { final_DL_No = 3; }
     }
-});
+    if (req_DL_Name >= 1) {
+      accessReqCount++;
+      const el = document.getElementById("chk_DL_Name");
+      if (el && el.checked) { final_DL_Name = 2; accessPerCount++; } else { final_DL_Name = 3; }
+    }
+    if (req_DL_DOB >= 1) {
+      accessReqCount++;
+      const el = document.getElementById("chk_DL_DOB");
+      if (el && el.checked) { final_DL_DOB = 2; accessPerCount++; } else { final_DL_DOB = 3; }
+    }
+    if (req_DL_Hash >= 1) {
+      accessReqCount++;
+      const el = document.getElementById("chk_DL_Hash");
+      if (el && el.checked) { final_DL_Hash = 2; accessPerCount++; } else { final_DL_Hash = 3; }
+    }
+    if (req_DL_Address >= 1) {
+      accessReqCount++;
+      const el = document.getElementById("chk_DL_Address");
+      if (el && el.checked) { final_DL_Address = 2; accessPerCount++; } else { final_DL_Address = 3; }
+    }
 
-function ViewDLRequestDetail()
-{
-	var ABIString = document.getElementById("hdnContractABI").value; 
-	ABIString = ABIString.replace(/'/g , "\"");
-	ABIJSON = JSON.parse(ABIString);
-	MyContract = web3.eth.contract(ABIJSON).at("<%=ContractAddress%>");
-	
-	requestlistchild = document.getElementById("requestlistchild");
-	
-	MyContract.ViewDLRequestDetail.call(UserAddress, <%=RequestIndex%>, function(error, result){
-		if(!error)
-		{
-			//console.log(result);
-			
-			DL_No = result[1].toNumber();
-			DL_Name = result[2].toNumber();
-			DL_DOB = result[3].toNumber();
-			DL_Hash = result[4].toNumber();
-			DL_Address = result[5].toNumber(); 
+    let overallStatus = 1;
+    if (accessPerCount === 0) {
+      overallStatus = 4; // Rejected
+    } else if (accessPerCount === accessReqCount) {
+      overallStatus = 3; // Fully Approved
+    } else {
+      overallStatus = 2; // Partially Approved
+    }
 
-			/*
-			console.log("DL_No - "+DL_No);
-			console.log("DL_Name - "+DL_Name);
-			console.log("DL_DOB - "+DL_DOB);
-			console.log("DL_DOE - "+DL_DOE);
-			console.log("DL_Address - "+DL_Address);
-			*/
-			
-			if(DL_No == 1)
-			{
-				var listHTML = "<tr><td width='80%'>Driving Licence No.</td><td width='20%' align='center'><input type='checkbox' id='chk_DL_No' name='chk_DL_No' value=''/></td></tr>";
-				requestlistchild.insertAdjacentHTML('beforeend',listHTML);
-			}
+    const fields = {
+      dlNo: final_DL_No,
+      dlName: final_DL_Name,
+      dlDob: final_DL_DOB,
+      dlHash: final_DL_Hash,
+      dlAddress: final_DL_Address
+    };
 
-			if(DL_Name == 1)
-			{
-				var listHTML = "<tr><td width='80%'>Name as per Driving Licence</td><td width='20%' align='center'><input type='checkbox' id='chk_DL_Name' name='chk_DL_Name' value=''/></td></tr>";
-				requestlistchild.insertAdjacentHTML('beforeend',listHTML);
-			}
+    const btn = document.getElementById('btnUpdateStatus');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Recording Authorization on Blockchain...';
 
-			if(DL_DOB == 1)
-			{
-				var listHTML = "<tr><td width='80%'>Date Of Birth as per Driving Licence</td><td width='20%' align='center'><input type='checkbox' id='chk_DL_DOB' name='chk_DL_DOB' value=''/></td></tr>";
-				requestlistchild.insertAdjacentHTML('beforeend',listHTML);
-			}
+    try {
+      const txHash = await IdentityCore.UpdateRequestStatus(targetUserAddress, requestIndex, fields, overallStatus);
+      
+      let statusLabel = overallStatus === 3 ? 'Fully Approved' : (overallStatus === 2 ? 'Partially Approved' : 'Rejected');
 
-			if(DL_Hash == 1)
-			{
-				var listHTML = "<tr><td width='80%'>Digital Licence Copy</td><td width='20%' align='center'><input type='checkbox' id='chk_DL_Hash' name='chk_DL_Hash' value=''/></td></tr>";
-				requestlistchild.insertAdjacentHTML('beforeend',listHTML);
-			}
+      IdentityCore.showTxModal(
+        txHash,
+        'Permissions Updated!',
+        `Access authorization has been recorded on-chain (${statusLabel}).`,
+        `/ViewRequest`
+      );
+    } catch (err) {
+      IdentityCore.showToast('error', 'Update Failed', err.message || 'Error updating status');
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
+  }
 
-			if(DL_Address == 1)
-			{
-				var listHTML = "<tr><td width='80%'>Address as per Driving Licence</td><td width='20%' align='center'><input type='checkbox' id='chk_DL_Address' name='chk_DL_Address' value=''/></td></tr>";
-				requestlistchild.insertAdjacentHTML('beforeend',listHTML);
-			}
-			
-		}
-		else
-		{
-			swal(error);
-		}
-	})
-}
-
-function UpdateRequestStatus()
-{
-	var ABIString = document.getElementById("hdnContractABI").value; 
-	ABIString = ABIString.replace(/'/g , "\"");
-	ABIJSON = JSON.parse(ABIString);
-	MyContract = web3.eth.contract(ABIJSON).at("<%=ContractAddress%>");
-
-	var AccessReqCount=0;
-	var AccessPerCount=0;
-
-	if(DL_No == 1)
-	{
-		AccessReqCount=AccessReqCount+1;
-		if(document.getElementById("chk_DL_No").checked)
-		{
-			DL_No=2;
-			AccessPerCount=AccessPerCount+1;
-		}
-		else
-		{
-			DL_No=3;
-		}
-	}
-	
-	if(DL_Name == 1)
-	{
-		AccessReqCount=AccessReqCount+1;
-		if(document.getElementById("chk_DL_Name").checked)
-		{
-			DL_Name=2;
-			AccessPerCount=AccessPerCount+1;
-		}
-		else
-		{
-			DL_Name=3;
-		}
-	}
-
-	if(DL_DOB == 1)
-	{
-		AccessReqCount=AccessReqCount+1;
-		if(document.getElementById("chk_DL_DOB").checked)
-		{
-			DL_DOB=2;
-			AccessPerCount=AccessPerCount+1;
-		}
-		else
-		{
-			DL_DOB=3;
-		}
-	}
-
-	if(DL_Hash == 1)
-	{
-		AccessReqCount=AccessReqCount+1;
-		if(document.getElementById("chk_DL_Hash").checked)
-		{
-			DL_Hash=2;
-			AccessPerCount=AccessPerCount+1;
-		}
-		else
-		{
-			DL_Hash=3;
-		}
-	}
-
-	if(DL_Address == 1)
-	{
-		AccessReqCount=AccessReqCount+1;
-		if(document.getElementById("chk_DL_Address").checked)
-		{
-			DL_Address=2;
-			AccessPerCount=AccessPerCount+1;
-		}
-		else
-		{
-			DL_Address=3;
-		}
-	}
-	
-	var DL_OverAll_Status = 0;
-	if(AccessPerCount == 0)
-	{
-		DL_OverAll_Status = 4;
-	}
-	else if(AccessPerCount == AccessReqCount)
-	{
-		DL_OverAll_Status = 3;
-	}
-	else if(AccessPerCount < AccessReqCount)
-	{
-		DL_OverAll_Status = 2;
-	}
-
-/*
-	console.log("=========================================================");
-	console.log("DL_No - "+DL_No);
-	console.log("DL_Name - "+DL_Name);
-	console.log("DL_DOB - "+DL_DOB);
-	console.log("DL_DOE - "+DL_DOE);
-	console.log("DL_Address - "+DL_Address);
-	console.log("DL_OverAll_Status - "+DL_OverAll_Status);
-	
-	return false;
-*/
-	
-	MyContract.UpdateRequestStatus.sendTransaction(UserAddress,<%=RequestIndex%>,DL_No,DL_Name,DL_DOB,DL_Hash,DL_Address,DL_OverAll_Status,function(err, transactionHash) {
-		if(!err)
-		{
-			location.href="/Message?TransHash="+transactionHash;
-		}
-		else
-		{
-			console.log(err)
-		}
-	});
-
-}
-
+  async function rejectEntireRequest() {
+    toggleDetailSwitches(false);
+    await UpdateRequestStatus();
+  }
 </script>
 
-</head>
-<body id="page-top">
-<nav id="mainNav" class="navbar navbar-fixed-top" style="background-color: #e3f2fd; height: 10vh;">
-<div class="container">
-	<!-- Brand and toggle get grouped for better mobile display -->
-	<div class="navbar-header">
-		<button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#bs-example-navbar-collapse-1">
-		<span class="sr-only">Toggle navigation</span>
-		<span class="icon-bar"></span>
-		<span class="icon-bar"></span>
-		<span class="icon-bar"></span>
-		</button>
-		<img src="../public/img/blockchain.jpeg" width="50px" style="border-radius: 50%; margin: 10%;">
-	</div>
-	
-	<style>
-		.navbar-nav .page-scroll {
-			color: white;
-			background-color: #007bff;
-			padding: 10px 15px;
-			border-radius: 5px;
-			text-decoration: none;
-			margin-top: 15%;
-		}
-		.navbar-nav .page-scroll:hover {
-			color: black;
-			background-color: #0056b3;
-		}
-	</style>
-
-	<div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
-		<ul class="nav navbar-nav navbar-right">
-			<li>
-				<a class="page-scroll" href="/">Home</a>
-			</li>
-		</ul>
-	</div>
-	<!-- /.navbar-collapse -->
-	
-</div>
-<!-- /.container -->
-</nav>
-
-<form name="IntelitixForm" method="post" action="pubcert.asp">
-<div class="container container_body">
-	<div class="row">
-		<div class="col-md-6 center-block">
-			<div class="panel panel-info">
-				<div class="panel-heading">
-					<h3 class="panel-title">View Access Request</h3>
-				</div>
-				<div class="panel-body">
-					<table class="table table-bordered" id="requestlistparent">
-						<tr>
-							<td width="40" align="center"><b>Institution Name</b></td>
-							<td width="40" align="center"><b><%=InstitutionName%></b></td>
-						</tr>
-					</table>
-					
-					<table class="table table-bordered" id="requestlistchild">
-						<tr>
-							<td colspan="2" align="center"><b>Requested Access</b></td>
-						</tr>
-					</table>
-					
-					<div class="aligncenter">
-						<button type="button" class="btn btnsm btn-primary" onClick="UpdateRequestStatus()">Update Access</button>
-					</div>
-
-				</div>
-			</div>
-		</div>
-	</div>
-</div>
-
-<input type="hidden" id="hdnContractABI" name="hdnContractABI" value="[{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'}],'name':'ViewDLRequestDetail','outputs':[{'name':'RequestedBy','type':'string'},{'name':'DL_No','type':'uint256'},{'name':'DL_Name','type':'uint256'},{'name':'DL_DOB','type':'uint256'},{'name':'DL_Hash','type':'uint256'},{'name':'DL_Address','type':'uint256'},{'name':'DL_OverAll_Status','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'FullName','type':'string'},{'name':'EmailID','type':'string'},{'name':'MobileNo','type':'uint256'}],'name':'AddUser','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'}],'name':'ViewDLRequestLength','outputs':[{'name':'','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'DL_No','type':'string'},{'name':'DL_Name','type':'string'},{'name':'DL_DOB','type':'string'},{'name':'DL_Hash','type':'bytes'},{'name':'DL_Address','type':'string'}],'name':'AddUserDL','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'}],'name':'viewUserDL','outputs':[{'name':'DL_No_S','type':'uint256'},{'name':'DL_No_V','type':'string'},{'name':'DL_Name_S','type':'uint256'},{'name':'DL_Name_V','type':'string'},{'name':'DL_DOB_S','type':'uint256'},{'name':'DL_DOB_V','type':'string'},{'name':'DL_Hash_S','type':'uint256'},{'name':'DL_Hash_V','type':'bytes'},{'name':'DL_Address_S','type':'uint256'},{'name':'DL_Address_V','type':'string'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'}],'name':'ViewDLRequestHeader','outputs':[{'name':'RequestedBy','type':'string'},{'name':'DL_OverAll_Status','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'UserIndex','type':'uint256'}],'name':'viewUser','outputs':[{'name':'FullName','type':'string'},{'name':'EmailID','type':'string'},{'name':'MobileNo','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'},{'name':'DL_No','type':'uint256'},{'name':'DL_Name','type':'uint256'},{'name':'DL_DOB','type':'uint256'},{'name':'DL_Hash','type':'uint256'},{'name':'DL_Address','type':'uint256'},{'name':'DL_OverAll_Status','type':'uint256'}],'name':'UpdateRequestStatus','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestedBy','type':'string'},{'name':'DL_No','type':'uint256'},{'name':'DL_Name','type':'uint256'},{'name':'DL_DOB','type':'uint256'},{'name':'DL_Hash','type':'uint256'},{'name':'DL_Address','type':'uint256'},{'name':'DL_OverAll_Status','type':'uint256'}],'name':'AddDLRequest','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'inputs':[],'payable':false,'stateMutability':'nonpayable','type':'constructor'}]">
-
-</form>
-
-<footer class="navbar-fixed-bottom" style="background-color: #aeddff;">
-<div class="container">
-	<div class="row">
-		<div class="col-md-12 text-center">
-			<div class="footer-copyright" style="color: rgb(50, 50, 50); font-weight: bold;">
-				&copy; 2025 Identity Management
-			</div>
-		</div>
-	</div>
-</div>
-</footer>
-
-<script src="../public/js/jquery.js"></script>
-<script src="../public/js/bootstrap.min.js"></script>
-<script src="../public/js/sweet-alert.min.js"></script>
-
-</body>
-</html>
+<%- include('partials/footer') %>

@@ -1,179 +1,306 @@
-<!DOCTYPE html>
-<html lang="en">
+<%- include('partials/header') %>
 
-<head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="description" content="">
-	<meta name="author" content="">
-	<title>Identity Management</title>
-	<link rel="stylesheet" href="../public/css/bootstrap.min.css" type="text/css">
-	<link rel="stylesheet" href="../public/css/style.css" type="text/css">
-	<link rel="stylesheet" href="../public/css/sweet-alert.css" type="text/css">
-	<script src="https://cdn.jsdelivr.net/npm/web3@1.7.4/dist/web3.min.js"></script>
+<div class="container my-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-7 col-md-9">
+      
+      <!-- Back button -->
+      <div class="mb-3">
+        <a href="/" class="text-decoration-none text-muted small">
+          <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+        </a>
+      </div>
 
+      <!-- State 1: Wallet Not Connected -->
+      <div id="unconnectedWalletBox" class="identity-card p-5 text-center" style="display: none;">
+        <div class="brand-shield mx-auto mb-4" style="width: 64px; height: 64px; font-size: 2rem; border-radius: 16px;">
+          <i class="fa-brands fa-ethereum"></i>
+        </div>
+        <h4 class="fw-bold mb-2">MetaMask Connection Required</h4>
+        <p class="text-muted small mb-4 mx-auto" style="max-width: 440px;">
+          To prevent unauthorized identity forging, profile creation requires authentication via your MetaMask wallet address as the cryptographic root of trust.
+        </p>
+        <button class="btn btn-identity-metamask py-2 px-4 fs-6" onclick="IdentityCore.connectMetaMask()">
+          <i class="fa-brands fa-ethereum fs-5"></i> Connect MetaMask to Begin
+        </button>
+      </div>
 
-	<script>
-		var UserAddress = "";
+      <!-- State 2: Registration Form (Shown when wallet is connected) -->
+      <div id="connectedRegistrationCard" class="identity-card" style="display: none;">
+        <div class="identity-card-header">
+          <div class="d-flex align-items-center gap-2">
+            <div class="feature-icon-wrapper feature-icon-primary mb-0" style="width: 38px; height: 38px; font-size: 1rem; border-radius: 10px;">
+              <i class="fa-solid fa-id-badge"></i>
+            </div>
+            <div>
+              <h5 class="fw-bold mb-0">Register Citizen Identity (DID)</h5>
+              <span class="text-muted small">MetaMask cryptographic binding + 2FA Email Verification</span>
+            </div>
+          </div>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Sovereign DID</span>
+        </div>
 
-		window.addEventListener('load', async () => {
-			// Check if Ethereum provider is available
-			// console.log(window.ethereum)
-			if (window.ethereum) {
-				// Initialize Web3 with the Ethereum provider
-				window.web3 = new Web3(window.ethereum);
-				try {
-					// Request account access 
-					await window.ethereum.request({ method: 'eth_requestAccounts' });
-					// Get the user's address
-					const accounts = await web3.eth.getAccounts();
-					UserAddress = accounts[0];
-					// console.log(UserAddress)
-				} catch (error) {
-					alert("User denied account access...");
-				}
-			} else {
-				alert('Non-Ethereum browser detected. You should consider trying MetaMask!');
-			}
-		});
+        <div class="identity-card-body">
+          <!-- Step Indicator -->
+          <div class="step-indicator">
+            <div class="step-item completed" id="stepWallet">
+              <div class="step-num"><i class="fa-brands fa-ethereum"></i></div>
+              <div class="step-label">MetaMask</div>
+            </div>
+            <div class="step-item active" id="stepEmail">
+              <div class="step-num">2</div>
+              <div class="step-label">Verify Email</div>
+            </div>
+            <div class="step-item" id="stepMint">
+              <div class="step-num">3</div>
+              <div class="step-label">Mint DID</div>
+            </div>
+          </div>
 
-		async function AddUser() {
-			// Get ABI from hidden input field and parse it
-			var ABIString = document.getElementById("hdnContractABI").value;
-			// Replace single quotes with double quotes for JSON compatibility
-			ABIString = ABIString.replace(/'/g, "\"");
+          <form id="addUserForm" onsubmit="event.preventDefault(); handleAddUser();">
+            
+            <!-- Authenticated MetaMask Address Banner -->
+            <div class="p-3 bg-subtle rounded-3 border mb-4">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="text-muted small fw-semibold">
+                  <i class="fa-brands fa-ethereum text-warning me-1"></i> Authenticated MetaMask Address:
+                </span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                  <i class="fa-solid fa-circle-check me-1"></i> Wallet Bound
+                </span>
+              </div>
+              <div class="d-flex align-items-center justify-content-between">
+                <span class="font-monospace fw-bold small text-break text-primary" id="lblConnectedWallet">
+                  Loading...
+                </span>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 ms-2" onclick="IdentityCore.copyAddress()" title="Copy Address">
+                  <i class="fa-regular fa-copy"></i>
+                </button>
+              </div>
+            </div>
 
-			let ABIJSON;
-			try {
-				ABIJSON = JSON.parse(ABIString);
-			} catch (e) {
-				console.error("Invalid ABI JSON:", e);
-				return;
-			}
+            <!-- Full Name -->
+            <div class="mb-3">
+              <label for="txtFullName" class="form-label-identity">
+                <i class="fa-regular fa-user text-muted"></i> Full Legal Name <span class="text-danger">*</span>
+              </label>
+              <input type="text" class="form-control form-control-identity" id="txtFullName" placeholder="Enter your full legal name" required>
+            </div>
 
-			// Get contract address from placeholder
-			const contractAddress = "<%=ContractAddress%>";
+            <!-- Mobile Number -->
+            <div class="mb-3">
+              <label for="txtMobileNo" class="form-label-identity">
+                <i class="fa-solid fa-phone text-muted"></i> 10-Digit Mobile Number <span class="text-danger">*</span>
+              </label>
+              <input type="tel" class="form-control form-control-identity" id="txtMobileNo" placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10" required>
+            </div>
 
-			// Initialize contract
-			const MyContract = new web3.eth.Contract(ABIJSON, contractAddress);
+            <!-- Email Address with Cryptographic OTP Verification -->
+            <div class="mb-3">
+              <label for="txtEmailID" class="form-label-identity">
+                <i class="fa-regular fa-envelope text-muted"></i> Email Address <span class="text-danger">*</span>
+              </label>
+              <div class="input-group">
+                <input type="email" class="form-control form-control-identity" id="txtEmailID" placeholder="you@example.com" required>
+                <button class="btn btn-outline-primary" type="button" id="btnSendOtp" onclick="sendOtpCode()">
+                  <i class="fa-solid fa-paper-plane me-1"></i> Send OTP
+                </button>
+              </div>
+              <div class="form-text small text-muted">A verification code will be sent to confirm valid identity ownership.</div>
+            </div>
 
-			// Get user input values
-			const FullName = document.getElementById("txtFullName").value;
-			const EmailID = document.getElementById("txtEmailID").value;
-			const MobileNo = document.getElementById("txtMobileNo").value;
-			// console.log(FullName + " " + EmailID + " " + MobileNo)
-			try {
-				// Send transaction to add user
-				const transactionHash = await MyContract.methods.AddUser(UserAddress, FullName, EmailID, MobileNo).send({ from: UserAddress });
-				// Redirect to a message page with transaction hash
-				location.href = "/Message?TransHash=" + transactionHash.transactionHash;
-			} catch (err) {
-				console.error("Error sending transaction:", err);
-			}
-		}
-	</script>
+            <!-- OTP Input Section (Appears after sending code) -->
+            <div class="p-3 bg-subtle border rounded-3 mb-4" id="otpSection" style="display: none;">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-semibold small text-primary"><i class="fa-solid fa-shield-keyhole me-1"></i> Enter 6-Digit Email Verification Code:</span>
+                <span class="badge bg-warning-subtle text-warning font-monospace" id="otpTimerBadge">10:00</span>
+              </div>
+              <div class="d-flex gap-2">
+                <input type="text" class="form-control form-control-identity font-monospace text-center fs-5 tracking-wider" id="txtOtpCode" placeholder="000000" maxlength="6" style="letter-spacing: 4px;">
+                <button type="button" class="btn btn-success px-4" id="btnVerifyOtp" onclick="verifyOtpCode()">
+                  <i class="fa-solid fa-check me-1"></i> Verify Code
+                </button>
+              </div>
+              <div id="otpAlertText" class="mt-2 small text-muted"></div>
+            </div>
 
+            <!-- Email Verified Success Badge -->
+            <div class="p-2 bg-success-subtle border border-success-subtle text-success rounded-3 mb-4 text-center fw-semibold small" id="emailVerifiedBadge" style="display: none;">
+              <i class="fa-solid fa-circle-check me-1"></i> Email Address Cryptographically Verified!
+            </div>
 
-</head>
+            <!-- Mint DID Submit Button -->
+            <div class="d-grid gap-2">
+              <button type="submit" id="btnSubmitUser" class="btn btn-identity-primary py-2" disabled>
+                <i class="fa-solid fa-cube me-1"></i> Mint Decentralized Identity (DID) on Blockchain
+              </button>
+              <div class="text-center small text-muted" id="btnDisabledHint">
+                <i class="fa-solid fa-lock text-warning me-1"></i> Please verify your email via OTP to enable identity minting.
+              </div>
+            </div>
 
-<body id="page-top">
-	<nav id="mainNav" class="navbar navbar-fixed-top" style="background-color: #e3f2fd; height: 10vh;">
-		<div class="container">
-			<!-- Brand and toggle get grouped for better mobile display -->
-			<div class="navbar-header">
-				<button type="button" class="navbar-toggle collapsed" data-toggle="collapse"
-					data-target="#bs-example-navbar-collapse-1">
-					<span class="sr-only">Toggle navigation</span>
-					<span class="icon-bar"></span>
-					<span class="icon-bar"></span>
-					<span class="icon-bar"></span>
-				</button>
-				<img src="../public/img/blockchain.jpeg" width="50px" style="border-radius: 50%; margin: 10%;">
-			</div>
+          </form>
+        </div>
 
-			<style>
-				.navbar-nav .page-scroll {
-					color: white;
-					background-color: #007bff;
-					padding: 10px 15px;
-					border-radius: 5px;
-					text-decoration: none;
-					margin-top: 15%;
-				}
-				.navbar-nav .page-scroll:hover {
-					color: black;
-					background-color: #0056b3;
-				}
-			</style>
+        <div class="p-3 bg-subtle border-top text-center">
+          <span class="small text-muted">
+            <i class="fa-solid fa-shield-check text-success me-1"></i> Once minted, your citizen DID will be cryptographically anchored to your MetaMask address.
+          </span>
+        </div>
+      </div>
 
-			<div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
-				<ul class="nav navbar-nav navbar-right">
-					<li>
-						<a class="page-scroll" href="/">Home</a>
-					</li>
-				</ul>
-			</div>
-			<!-- /.navbar-collapse -->
+    </div>
+  </div>
+</div>
 
-		</div>
-		<!-- /.container -->
-	</nav>
+<script>
+  let isEmailVerified = false;
 
-	<form name="IntelitixForm" method="post">
-		<div class="container container_body">
-			<div class="row">
-				<div class="col-md-4 center-block">
-					<div class="panel panel-info">
-						<div class="panel-heading">
-							<h3 class="panel-title">Create Wallet</h3>
-						</div>
-						<div class="panel-body">
-							<div class="form-group">
-								<label class="control-label" for="txtFullName">Your Name</label>
-								<input class="form-control" name="txtFullName" id="txtFullName" type="text" value=""
-									placeholder="Name">
-							</div>
-							<div class="form-group">
-								<label class="control-label" for="txtEmailID">Email ID</label>
-								<input class="form-control" name="txtEmailID" id="txtEmailID" type="text" value=""
-									placeholder="Email ID">
-							</div>
-							<div class="form-group">
-								<label class="control-label" for="txtMobileNo">10 digit Code</label>
-								<input class="form-control" name="txtMobileNo" id="txtMobileNo" type="text" value=""
-									placeholder="10 digit Code">
-							</div>
-							<div class="aligncenter">
-								<button type="button" class="btn btnsm btn-primary" onClick="AddUser()">Create
-									Wallet</button>
-							</div>
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
+  document.addEventListener('DOMContentLoaded', async () => {
+    checkWalletConnection();
+    window.addEventListener('identity-account-changed', () => {
+      checkWalletConnection();
+    });
+  });
 
-		<input type="hidden" id="hdnContractABI" name="hdnContractABI"
-			value="[{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'}],'name':'ViewDLRequestDetail','outputs':[{'name':'RequestedBy','type':'string'},{'name':'DL_No','type':'uint256'},{'name':'DL_Name','type':'uint256'},{'name':'DL_DOB','type':'uint256'},{'name':'DL_Hash','type':'uint256'},{'name':'DL_Address','type':'uint256'},{'name':'DL_OverAll_Status','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'FullName','type':'string'},{'name':'EmailID','type':'string'},{'name':'MobileNo','type':'uint256'}],'name':'AddUser','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'}],'name':'ViewDLRequestLength','outputs':[{'name':'','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'DL_No','type':'string'},{'name':'DL_Name','type':'string'},{'name':'DL_DOB','type':'string'},{'name':'DL_Hash','type':'bytes'},{'name':'DL_Address','type':'string'}],'name':'AddUserDL','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'}],'name':'viewUserDL','outputs':[{'name':'DL_No_S','type':'uint256'},{'name':'DL_No_V','type':'string'},{'name':'DL_Name_S','type':'uint256'},{'name':'DL_Name_V','type':'string'},{'name':'DL_DOB_S','type':'uint256'},{'name':'DL_DOB_V','type':'string'},{'name':'DL_Hash_S','type':'uint256'},{'name':'DL_Hash_V','type':'bytes'},{'name':'DL_Address_S','type':'uint256'},{'name':'DL_Address_V','type':'string'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'}],'name':'ViewDLRequestHeader','outputs':[{'name':'RequestedBy','type':'string'},{'name':'DL_OverAll_Status','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':true,'inputs':[{'name':'UserAddress','type':'address'},{'name':'UserIndex','type':'uint256'}],'name':'viewUser','outputs':[{'name':'FullName','type':'string'},{'name':'EmailID','type':'string'},{'name':'MobileNo','type':'uint256'}],'payable':false,'stateMutability':'view','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestIndex','type':'uint256'},{'name':'DL_No','type':'uint256'},{'name':'DL_Name','type':'uint256'},{'name':'DL_DOB','type':'uint256'},{'name':'DL_Hash','type':'uint256'},{'name':'DL_Address','type':'uint256'},{'name':'DL_OverAll_Status','type':'uint256'}],'name':'UpdateRequestStatus','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'constant':false,'inputs':[{'name':'UserAddress','type':'address'},{'name':'RequestedBy','type':'string'},{'name':'DL_No','type':'uint256'},{'name':'DL_Name','type':'uint256'},{'name':'DL_DOB','type':'uint256'},{'name':'DL_Hash','type':'uint256'},{'name':'DL_Address','type':'uint256'},{'name':'DL_OverAll_Status','type':'uint256'}],'name':'AddDLRequest','outputs':[],'payable':false,'stateMutability':'nonpayable','type':'function'},{'inputs':[],'payable':false,'stateMutability':'nonpayable','type':'constructor'}]">
+  function checkWalletConnection() {
+    const addr = IdentityCore.getUserAddress();
+    const unconnectedBox = document.getElementById('unconnectedWalletBox');
+    const formCard = document.getElementById('connectedRegistrationCard');
 
-	</form>
+    if (addr) {
+      if (unconnectedBox) unconnectedBox.style.display = 'none';
+      if (formCard) formCard.style.display = 'block';
+      const lbl = document.getElementById('lblConnectedWallet');
+      if (lbl) lbl.innerText = addr;
+      loadExistingProfile(addr);
+    } else {
+      if (unconnectedBox) unconnectedBox.style.display = 'block';
+      if (formCard) formCard.style.display = 'none';
+    }
+  }
 
-	<footer class="navbar-fixed-bottom" style="background-color: #aeddff;">
-		<div class="container">
-			<div class="row">
-				<div class="col-md-12 text-center">
-					<div class="footer-copyright" style="color: rgb(50, 50, 50); font-weight: bold;">
-						&copy; 2025 Identity Management
-					</div>
-				</div>
-			</div>
-		</div>
-	</footer>
+  async function loadExistingProfile(addr) {
+    try {
+      const data = await IdentityCore.getUserData(addr);
+      if (data && data.user) {
+        document.getElementById('txtFullName').value = data.user.FullName || '';
+        document.getElementById('txtEmailID').value = data.user.EmailID || '';
+        document.getElementById('txtMobileNo').value = data.user.MobileNo || '';
+        if (data.user.emailVerified) {
+          markEmailAsVerified();
+        }
+      }
+    } catch (e) {
+      console.warn("Could not load existing profile:", e);
+    }
+  }
 
-	<script src="../public/js/jquery.js"></script>
-	<script src="../public/js/bootstrap.min.js"></script>
-	<script src="../public/js/sweet-alert.min.js"></script>
+  async function sendOtpCode() {
+    const email = document.getElementById('txtEmailID').value.trim();
+    if (!email || !email.includes('@')) {
+      IdentityCore.showToast('warning', 'Invalid Email', 'Please enter a valid email address.');
+      return;
+    }
 
-</body>
+    const btn = document.getElementById('btnSendOtp');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Sending...';
 
-</html>
+    try {
+      const res = await IdentityCore.sendEmailOtp(email);
+      document.getElementById('otpSection').style.display = 'block';
+      document.getElementById('otpAlertText').innerHTML = `
+        <span class="text-success"><i class="fa-solid fa-circle-check me-1"></i> ${res.message}</span>
+        ${res.otpPreview ? `<div class="p-2 mt-2 border rounded font-monospace small text-primary" style="background:var(--bg-card); border-color:var(--border-color) !important;"><strong>Verification Code (Local Preview):</strong> ${res.otpPreview}</div>` : ''}
+      `;
+      IdentityCore.showToast('success', 'OTP Sent', `Verification code dispatched to ${email}`);
+      btn.innerHTML = '<i class="fa-solid fa-rotate-right me-1"></i> Resend';
+      btn.disabled = false;
+    } catch (err) {
+      IdentityCore.showToast('error', 'Error', err.message || 'Could not send verification code.');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane me-1"></i> Send OTP';
+    }
+  }
+
+  async function verifyOtpCode() {
+    const email = document.getElementById('txtEmailID').value.trim();
+    const otp = document.getElementById('txtOtpCode').value.trim();
+
+    if (!otp || otp.length < 4) {
+      IdentityCore.showToast('warning', 'Enter Code', 'Please enter the 6-digit OTP code.');
+      return;
+    }
+
+    const btn = document.getElementById('btnVerifyOtp');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Verifying...';
+
+    try {
+      const res = await IdentityCore.verifyEmailOtp(email, otp);
+      if (res.verified) {
+        markEmailAsVerified();
+        IdentityCore.showToast('success', 'Email Verified', 'Email address verified cryptographically!');
+      }
+    } catch (err) {
+      IdentityCore.showToast('error', 'Verification Failed', err.message || 'Invalid OTP code.');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Verify Code';
+    }
+  }
+
+  function markEmailAsVerified() {
+    isEmailVerified = true;
+    document.getElementById('otpSection').style.display = 'none';
+    document.getElementById('emailVerifiedBadge').style.display = 'block';
+    document.getElementById('txtEmailID').readOnly = true;
+    document.getElementById('btnSendOtp').style.display = 'none';
+    
+    // Enable DID Minting button & update step indicator
+    const stepEmail = document.getElementById('stepEmail');
+    const stepMint = document.getElementById('stepMint');
+    if (stepEmail) {
+      stepEmail.classList.remove('active');
+      stepEmail.classList.add('completed');
+      stepEmail.querySelector('.step-num').innerHTML = '<i class="fa-solid fa-check"></i>';
+    }
+    if (stepMint) stepMint.classList.add('active');
+
+    const submitBtn = document.getElementById('btnSubmitUser');
+    submitBtn.disabled = false;
+    document.getElementById('btnDisabledHint').style.display = 'none';
+  }
+
+  async function handleAddUser() {
+    if (!isEmailVerified) {
+      IdentityCore.showToast('warning', 'Verification Required', 'Please verify your email via OTP first.');
+      return;
+    }
+
+    const fullName = document.getElementById('txtFullName').value.trim();
+    const email = document.getElementById('txtEmailID').value.trim();
+    const mobile = document.getElementById('txtMobileNo').value.trim();
+
+    const btn = document.getElementById('btnSubmitUser');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Minting DID Block on Ethereum...';
+
+    try {
+      const res = await IdentityCore.AddUser(fullName, email, mobile, true);
+      IdentityCore.showTxModal(
+        res.txHash,
+        'Decentralized Identity Minted!',
+        `Citizen DID <strong>${res.citizenDID}</strong> has been permanently recorded on the blockchain.`,
+        `/Vault`
+      );
+    } catch (err) {
+      IdentityCore.showToast('error', 'Minting Failed', err.message || 'Error occurred');
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
+  }
+</script>
+
+<%- include('partials/footer') %>
